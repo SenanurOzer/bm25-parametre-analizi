@@ -8,6 +8,17 @@ from src.veri_yukleme import dokumanlari_yukle, sorgulari_yukle, ilgilileri_yukl
 from src.on_isleme import on_isle
 from src.indeks import TersIndeks
 from src.bm25 import BM25
+from src.tfidf import TFIDF
+
+
+def sonuclari_yazdir(model, sorgu, ilgili_dokumanlar, ilk_k=10):
+    """Bir modelin sorgu için ilk k sonucunu, ilgili olanları ✓ ile işaretleyerek yazdırır."""
+    sonuclar = model.ara(sorgu, ilk_k=ilk_k)
+    for sira, (dokuman_no, skor) in enumerate(sonuclar, start=1):
+        isaret = "✓" if dokuman_no in ilgili_dokumanlar else "✗"
+        print(f"  {sira:2}. doküman {dokuman_no:4}  skor = {skor:6.3f}  {isaret}")
+    dogru = sum(1 for dokuman_no, _ in sonuclar if dokuman_no in ilgili_dokumanlar)
+    print(f"  -> İlk {ilk_k} sonuçta {dogru} ilgili doküman")
 
 
 def main():
@@ -53,16 +64,20 @@ def main():
     print(f"  '{ornek_terim}' terimi {indeks.df(ornek_terim)} dokümanda geçiyor.")
     print(f"  İlk 5 kayıt (doküman, tekrar sayısı): {ilk_bes}")
 
-    # --- Modül 4: BM25 ---
+    # --- Modül 4 ve 5: BM25 ve TF-IDF karşılaştırması ---
     print()
-    model = BM25(indeks, k1=1.2, b=0.75)
-    print(f"BM25 ile arama (k1={model.k1}, b={model.b})")
     print("Sorgu (1):", sorgular[1])
-    print("İlk 10 sonuç (✓ = alakalılık etiketlerine göre gerçekten ilgili):")
-    for sira, (dokuman_no, skor) in enumerate(model.ara(sorgular[1], ilk_k=10), start=1):
-        isaret = "✓" if dokuman_no in ilgililer[1] else "✗"
-        print(f"  {sira:2}. doküman {dokuman_no:4}  skor = {skor:6.2f}  {isaret}")
+    print("(✓ = alakalılık etiketlerine göre gerçekten ilgili)")
 
+    bm25 = BM25(indeks, k1=1.2, b=0.75)
+    print()
+    print(f"BM25 (k1={bm25.k1}, b={bm25.b}):")
+    sonuclari_yazdir(bm25, sorgular[1], ilgililer[1])
+
+    tfidf = TFIDF(indeks)
+    print()
+    print("TF-IDF (ltc.ntc) + Kosinüs:")
+    sonuclari_yazdir(tfidf, sorgular[1], ilgililer[1])
 
 if __name__ == "__main__":
     main()
