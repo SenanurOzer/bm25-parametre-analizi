@@ -38,17 +38,23 @@ class BM25:
         self.indeks = indeks
         self.k1 = k1
         self.b = b
+        # Ortalama doküman uzunluğu ve IDF değerleri parametrelere bağlı değildir;
+        # her terim için tekrar tekrar hesaplamamak adına bir kez hesaplayıp saklıyoruz.
+        # (Grid search'te yüzlerce parametre kombinasyonu denerken bu ciddi hız kazandırır.)
+        self.L_ave = indeks.ortalama_uzunluk
+        self._idf_onbellek = {}
 
     def idf(self, terim):
         """Robertson–Spärck Jones IDF (+1 ile her zaman pozitif)."""
-        N = self.indeks.dokuman_sayisi
-        df = self.indeks.df(terim)
-        return math.log((N - df + 0.5) / (df + 0.5) + 1)
+        if terim not in self._idf_onbellek:
+            N = self.indeks.dokuman_sayisi
+            df = self.indeks.df(terim)
+            self._idf_onbellek[terim] = math.log((N - df + 0.5) / (df + 0.5) + 1)
+        return self._idf_onbellek[terim]
 
     def terim_skoru(self, tf, dokuman_uzunlugu, idf):
         """Tek bir terimin, tek bir dokümana kattığı BM25 puanı."""
-        L_ave = self.indeks.ortalama_uzunluk
-        K = self.k1 * ((1 - self.b) + self.b * dokuman_uzunlugu / L_ave)
+        K = self.k1 * ((1 - self.b) + self.b * dokuman_uzunlugu / self.L_ave)
         return idf * tf * (self.k1 + 1) / (tf + K)
 
     def ara(self, sorgu, ilk_k=None):

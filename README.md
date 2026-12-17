@@ -58,7 +58,7 @@ göre yeniden numaralandırılmaktadır (bkz. `src/veri_yukleme.py`).
 | 3. Ters İndeks | `src/indeks.py` | Terim → doküman gönderim listeleri | Senanur Özer | ✅ |
 | 4. BM25 | `src/bm25.py` | Okapi BM25 skorlama | Senanur Özer | ✅ |
 | 5. TF-IDF | `src/tfidf.py` | ltc.ntc TF-IDF + Kosinüs benzerliği | Senanur Özer | ✅ |
-| 6. Değerlendirme | `src/degerlendirme.py` | MAP ve NDCG@10 | Senanur Özer | ⏳ |
+| 6. Değerlendirme | `src/degerlendirme.py` | Precision@k, MAP ve NDCG@10 | Senanur Özer | ✅ |
 | 7. Deneyler | `src/deneyler.py` | Grid search, ısı haritası, uç durumlar, keyword stuffing | Senanur Özer | ⏳ |
 
 Deney çıktıları (grafikler, tablolar) `sonuclar/` klasörüne kaydedilir.

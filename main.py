@@ -9,6 +9,7 @@ from src.on_isleme import on_isle
 from src.indeks import TersIndeks
 from src.bm25 import BM25
 from src.tfidf import TFIDF
+from src.degerlendirme import degerlendir
 
 
 def sonuclari_yazdir(model, sorgu, ilgili_dokumanlar, ilk_k=10):
@@ -78,6 +79,14 @@ def main():
     print()
     print("TF-IDF (ltc.ntc) + Kosinüs:")
     sonuclari_yazdir(tfidf, sorgular[1], ilgililer[1])
+
+    # --- Modül 6: Bütün sorgularda değerlendirme ---
+    print()
+    print(f"Bütün sorgularda değerlendirme ({len(sorgular)} sorgu):")
+    print(f"  {'Model':<28}{'MAP':>8}{'NDCG@10':>10}{'P@10':>8}")
+    for ad, model in [("BM25 (k1=1.2, b=0.75)", bm25), ("TF-IDF (ltc.ntc)", tfidf)]:
+        sonuc = degerlendir(model, sorgular, ilgililer)
+        print(f"  {ad:<28}{sonuc['MAP']:>8.4f}{sonuc['NDCG@10']:>10.4f}{sonuc['P@10']:>8.4f}")
 
 if __name__ == "__main__":
     main()
