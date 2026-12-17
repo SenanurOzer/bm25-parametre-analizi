@@ -1,0 +1,64 @@
+# Okapi BM25 Parametre Duyarlılık Analizi
+
+**Ders:** Akıllı Bilgi Erişim Sistemleri ve Metin Analitiği
+**Proje:** 3.2 – Probabilistic IR ve Okapi BM25 Parametre Duyarlılık Analizi
+**Hazırlayan:** Senanur Özer – 23yobi1040 (bireysel proje)
+
+Bu projede Okapi BM25 skorlama algoritması sıfırdan Python ile kodlanmakta ve
+`k1` ile `b` parametrelerinin arama kalitesine etkisi Cranfield test koleksiyonu
+üzerinde MAP ve NDCG@10 metrikleriyle deneysel olarak incelenmektedir.
+Karşılaştırma için TF-IDF / Kosinüs benzerliği modeli de uygulanmaktadır.
+
+## Gereksinimler
+
+- Python 3.9 veya üzeri
+- Harici bir sistem bağımlılığı yoktur. Kütüphaneler `requirements.txt` dosyasındadır.
+
+## Kurulum ve Çalıştırma
+
+```bash
+# 1. Depoyu indirin
+git clone https://github.com/<KULLANICI_ADI>/bm25-parametre-analizi.git
+cd bm25-parametre-analizi
+
+# 2. Sanal ortam oluşturun ve etkinleştirin
+python3 -m venv .venv
+source .venv/bin/activate        # Windows: .venv\Scripts\activate
+
+# 3. Bağımlılıkları kurun
+pip install -r requirements.txt
+
+# 4. Programı çalıştırın
+python main.py
+```
+
+Veri seti depo içinde (`data/` klasörü) yer aldığı için ayrı bir indirme adımı gerekmez.
+Projede ortam değişkeni veya API anahtarı kullanılmamaktadır.
+
+## Veri Seti
+
+[Cranfield koleksiyonu](https://github.com/oussbenk/cranfield-trec-dataset) (TREC biçimi):
+
+| Dosya | İçerik |
+|---|---|
+| `data/cran.all.1400.xml` | 1400 doküman (aerodinamik makale özetleri) |
+| `data/cran.qry.xml` | 225 sorgu |
+| `data/cranqrel.trec.txt` | Sorgu–doküman alakalılık etiketleri |
+
+Not: Sorgu dosyasındaki numaralar atlamalıdır (1, 2, 4, 8, ...), alakalılık dosyası ise
+sorguları 1–225 arasında sırayla numaralandırır. Bu nedenle sorgular dosyadaki sıralarına
+göre yeniden numaralandırılmaktadır (bkz. `src/veri_yukleme.py`).
+
+## Proje Yapısı ve Modüller
+
+| Modül | Dosya | Görevi | Sorumlu | Durum |
+|---|---|---|---|---|
+| 1. Veri Yükleme | `src/veri_yukleme.py` | Cranfield dokümanları, sorguları ve alakalılık etiketlerini okur | Senanur Özer | ✅ |
+| 2. Ön İşleme | `src/on_isleme.py` | Tokenization, küçük harfe çevirme, stop-word temizliği, stemming | Senanur Özer | ⏳ |
+| 3. Ters İndeks | `src/indeks.py` | Terim → doküman gönderim listeleri | Senanur Özer | ⏳ |
+| 4. BM25 | `src/bm25.py` | Okapi BM25 skorlama | Senanur Özer | ⏳ |
+| 5. TF-IDF | `src/tfidf.py` | ltc.ntc TF-IDF + Kosinüs benzerliği | Senanur Özer | ⏳ |
+| 6. Değerlendirme | `src/degerlendirme.py` | MAP ve NDCG@10 | Senanur Özer | ⏳ |
+| 7. Deneyler | `src/deneyler.py` | Grid search, ısı haritası, uç durumlar, keyword stuffing | Senanur Özer | ⏳ |
+
+Deney çıktıları (grafikler, tablolar) `sonuclar/` klasörüne kaydedilir.
