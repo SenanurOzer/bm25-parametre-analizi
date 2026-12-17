@@ -2,7 +2,13 @@
 BM25 Parametre Duyarlılık Analizi - Ana Program
 
 Çalıştırmak için:  python main.py
+
+Program sırasıyla veriyi yükler, ters indeksi oluşturur, BM25 ve TF-IDF modellerini
+karşılaştırır ve bütün deneyleri çalıştırır. Tablolar ve grafikler `sonuclar/`
+klasörüne kaydedilir. Toplam süre birkaç dakikadır (en uzun adım grid search).
 """
+
+import time
 
 from src.veri_yukleme import dokumanlari_yukle, sorgulari_yukle, ilgilileri_yukle
 from src.on_isleme import on_isle
@@ -10,6 +16,14 @@ from src.indeks import TersIndeks
 from src.bm25 import BM25
 from src.tfidf import TFIDF
 from src.degerlendirme import degerlendir
+from src import deneyler
+
+
+def baslik(metin):
+    print()
+    print("=" * 70)
+    print(metin)
+    print("=" * 70)
 
 
 def sonuclari_yazdir(model, sorgu, ilgili_dokumanlar, ilk_k=10):
@@ -23,70 +37,104 @@ def sonuclari_yazdir(model, sorgu, ilgili_dokumanlar, ilk_k=10):
 
 
 def main():
+    baslangic = time.time()
+
     # --- Modül 1: Veri yükleme ---
-    print("Cranfield koleksiyonu yükleniyor...")
+    baslik("1. Veri yükleme")
     dokumanlar = dokumanlari_yukle()
     sorgular = sorgulari_yukle()
     ilgililer = ilgilileri_yukle()
-
     print(f"  Doküman sayısı : {len(dokumanlar)}")
     print(f"  Sorgu sayısı   : {len(sorgular)}")
     print(f"  İlgili dokümanı olan sorgu sayısı: {len(ilgililer)}")
 
     # --- Modül 2: Ön işleme ---
-    print()
-    print("Örnek sorgu (1):", sorgular[1])
-    print("Ön işlemeden sonra:", on_isle(sorgular[1]))
-
-    # Ön işlemenin sözlük boyutuna etkisi: kaç farklı terim var?
-    ham_sozluk = set()
-    islenmis_sozluk = set()
+    baslik("2. Ön işleme")
+    print("  Örnek sorgu (1):", sorgular[1])
+    print("  Ön işlemeden sonra:", on_isle(sorgular[1]))
+    ham_sozluk, islenmis_sozluk = set(), set()
     for metin in dokumanlar.values():
         ham_sozluk.update(on_isle(metin, stop_word_temizle=False, kok_bul=False))
         islenmis_sozluk.update(on_isle(metin))
-
-    print()
-    print(f"Farklı terim sayısı (ön işlemesiz) : {len(ham_sozluk)}")
-    print(f"Farklı terim sayısı (ön işlemeli)  : {len(islenmis_sozluk)}")
+    print(f"  Farklı terim sayısı (ön işlemesiz) : {len(ham_sozluk)}")
+    print(f"  Farklı terim sayısı (ön işlemeli)  : {len(islenmis_sozluk)}")
 
     # --- Modül 3: Ters indeks ---
-    print()
-    print("Ters indeks oluşturuluyor...")
+    baslik("3. Ters indeks")
     indeks = TersIndeks().olustur(dokumanlar)
-    print(f"  İndeksteki terim sayısı      : {len(indeks.gonderim_listeleri)}")
-    print(f"  Ortalama doküman uzunluğu    : {indeks.ortalama_uzunluk:.1f} terim")
+    print(f"  İndeksteki terim sayısı   : {len(indeks.gonderim_listeleri)}")
+    print(f"  Ortalama doküman uzunluğu : {indeks.ortalama_uzunluk:.1f} terim")
+    bos = [no for no, uzunluk in indeks.dokuman_uzunluklari.items() if uzunluk == 0]
+    print(f"  Metni boş olan dokümanlar : {bos}")
 
-    bos_dokumanlar = [no for no, uzunluk in indeks.dokuman_uzunluklari.items() if uzunluk == 0]
-    print(f"  Metni boş olan dokümanlar    : {bos_dokumanlar}")
-
-    ornek_terim = "wing"
-    liste = indeks.gonderim_listesi(ornek_terim)
-    ilk_bes = list(liste.items())[:5]
-    print(f"  '{ornek_terim}' terimi {indeks.df(ornek_terim)} dokümanda geçiyor.")
-    print(f"  İlk 5 kayıt (doküman, tekrar sayısı): {ilk_bes}")
-
-    # --- Modül 4 ve 5: BM25 ve TF-IDF karşılaştırması ---
-    print()
-    print("Sorgu (1):", sorgular[1])
-    print("(✓ = alakalılık etiketlerine göre gerçekten ilgili)")
-
+    # --- Modül 4 ve 5: Örnek sorguda BM25 ve TF-IDF ---
+    baslik("4-5. Örnek sorgu: BM25 ve TF-IDF")
+    print("  Sorgu (1):", sorgular[1])
+    print("  (✓ = alakalılık etiketlerine göre gerçekten ilgili)")
     bm25 = BM25(indeks, k1=1.2, b=0.75)
-    print()
-    print(f"BM25 (k1={bm25.k1}, b={bm25.b}):")
-    sonuclari_yazdir(bm25, sorgular[1], ilgililer[1])
-
     tfidf = TFIDF(indeks)
-    print()
-    print("TF-IDF (ltc.ntc) + Kosinüs:")
+    print(f"\n  BM25 (k1={bm25.k1}, b={bm25.b}):")
+    sonuclari_yazdir(bm25, sorgular[1], ilgililer[1])
+    print("\n  TF-IDF (ltc.ntc) + Kosinüs:")
     sonuclari_yazdir(tfidf, sorgular[1], ilgililer[1])
 
-    # --- Modül 6: Bütün sorgularda değerlendirme ---
-    print()
-    print(f"Bütün sorgularda değerlendirme ({len(sorgular)} sorgu):")
-    print(f"  {'Model':<28}{'MAP':>8}{'NDCG@10':>10}{'P@10':>8}")
-    for ad, model in [("BM25 (k1=1.2, b=0.75)", bm25), ("TF-IDF (ltc.ntc)", tfidf)]:
-        sonuc = degerlendir(model, sorgular, ilgililer)
-        print(f"  {ad:<28}{sonuc['MAP']:>8.4f}{sonuc['NDCG@10']:>10.4f}{sonuc['P@10']:>8.4f}")
+    # --- Modül 6: Değerlendirme ---
+    baslik(f"6. Bütün sorgularda değerlendirme ({len(sorgular)} sorgu)")
+    bm25_sonuc = degerlendir(bm25, sorgular, ilgililer)
+    tfidf_sonuc = degerlendir(tfidf, sorgular, ilgililer)
+    print(f"  {'Model':<30}{'MAP':>8}{'NDCG@10':>10}{'P@10':>8}")
+    for ad, s in [("BM25 (k1=1.2, b=0.75)", bm25_sonuc), ("TF-IDF (ltc.ntc)", tfidf_sonuc)]:
+        print(f"  {ad:<30}{s['MAP']:>8.4f}{s['NDCG@10']:>10.4f}{s['P@10']:>8.4f}")
+
+    # --- Modül 7: Deneyler ---
+    baslik("Deney 1: Grid search (k1 x b)")
+    n = len(deneyler.K1_DEGERLERI) * len(deneyler.B_DEGERLERI)
+    print(f"  {n} kombinasyon deneniyor, bu biraz sürebilir...")
+    grid = deneyler.grid_search(indeks, sorgular, ilgililer)
+    en_iyi_map = max(grid, key=lambda s: s[2])
+    en_iyi_ndcg = max(grid, key=lambda s: s[3])
+    print(f"  En iyi MAP     : {en_iyi_map[2]:.4f}  (k1={en_iyi_map[0]}, b={en_iyi_map[1]})")
+    print(f"  En iyi NDCG@10 : {en_iyi_ndcg[3]:.4f}  (k1={en_iyi_ndcg[0]}, b={en_iyi_ndcg[1]})")
+    print("  Kaydedildi: sonuclar/grid_search.csv, isi_haritasi_map.png, isi_haritasi_ndcg10.png")
+
+    baslik("Deney 2: Uç durumlar")
+    satirlar = deneyler.uc_durumlar(indeks, sorgular, ilgililer, en_iyi_map[0], en_iyi_map[1])
+    print(f"  {'Ayar':<38}{'MAP':>8}{'NDCG@10':>10}{'P@10':>8}")
+    for ad, m, nd, p in satirlar:
+        print(f"  {ad:<38}{m:>8.4f}{nd:>10.4f}{p:>8.4f}")
+    print("  Kaydedildi: sonuclar/uc_durumlar.csv")
+
+    baslik("Deney 3: Terim frekansı doygunluğu")
+    deneyler.tf_doyma_grafigi()
+    print("  Kaydedildi: sonuclar/tf_doyma.png")
+
+    baslik("Deney 4: Keyword stuffing")
+    kelime, adet, satirlar = deneyler.keyword_stuffing(indeks, dokumanlar, sorgular, ilgililer)
+    print(f"  '{kelime}' kelimesi {adet} ilgisiz dokümana eklendi (sorgu 1).")
+    print(f"  {'Ekleme sayısı':<16}{'BM25 ort. sıra':>16}{'TF-IDF ort. sıra':>18}")
+    for tekrar, b, t in satirlar:
+        b_metin = "-" if b is None else f"{b:.1f}"
+        t_metin = "-" if t is None else f"{t:.1f}"
+        print(f"  {tekrar:<16}{b_metin:>16}{t_metin:>18}")
+    print("  (- : doküman sonuç listesinde hiç yer almıyor)")
+    print("  Kaydedildi: sonuclar/keyword_stuffing.csv, keyword_stuffing.png")
+
+    baslik("Deney 5: İstatistiksel anlamlılık (sorgu bazlı AP)")
+    en_iyi_bm25 = BM25(indeks, en_iyi_map[0], en_iyi_map[1])
+    en_iyi_sonuc = degerlendir(en_iyi_bm25, sorgular, ilgililer)
+    rapor = (
+        deneyler.anlamlilik_testi(bm25_sonuc, tfidf_sonuc, "BM25 varsayılan", "TF-IDF")
+        + "\n"
+        + deneyler.anlamlilik_testi(
+            en_iyi_sonuc, bm25_sonuc, f"BM25 en iyi (k1={en_iyi_map[0]}, b={en_iyi_map[1]})", "BM25 varsayılan"
+        )
+    )
+    print(rapor)
+    (deneyler.SONUC_KLASORU / "istatistik_testleri.txt").write_text(rapor, encoding="utf-8")
+    print("  Kaydedildi: sonuclar/istatistik_testleri.txt")
+
+    print(f"\nToplam süre: {time.time() - baslangic:.1f} saniye")
+
 
 if __name__ == "__main__":
     main()

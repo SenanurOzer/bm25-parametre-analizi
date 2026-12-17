@@ -1,0 +1,8 @@
+Ayar,MAP,NDCG@10,P@10
+TF-IDF (ltc.ntc),0.2749,0.3504,0.2173
+"BM25 varsayılan (k1=1.2, b=0.75)",0.3041,0.3824,0.2342
+BM25 k1=0 (ikili: terim var/yok),0.2466,0.3105,0.1867
+BM25 b=0 (uzunluk cezası yok),0.2755,0.3496,0.2089
+BM25 b=1 (tam uzunluk cezası),0.3047,0.3832,0.2342
+"BM25 k1=3, b=1 (en sert ayar)",0.3041,0.3828,0.2369
+"BM25 en iyi (k1=3.0, b=0.9)",0.3128,0.3885,0.2364

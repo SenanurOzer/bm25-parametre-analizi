@@ -44,6 +44,16 @@ class TersIndeks:
                 self.gonderim_listeleri[terim] = {}
             self.gonderim_listeleri[terim][dokuman_no] = tf
 
+    def dokuman_sil(self, dokuman_no):
+        """Bir dokümanı indeksten çıkarır (keyword stuffing deneyinde dokümanı değiştirmek için)."""
+        for terim in list(self.gonderim_listeleri):
+            liste = self.gonderim_listeleri[terim]
+            if dokuman_no in liste:
+                del liste[dokuman_no]
+                if not liste:  # terimin geçtiği başka doküman kalmadıysa terimi de sil
+                    del self.gonderim_listeleri[terim]
+        self.dokuman_uzunluklari.pop(dokuman_no, None)
+
     def olustur(self, dokumanlar):
         """{doküman_no: metin} sözlüğündeki bütün dokümanları indekse ekler."""
         for dokuman_no, metin in dokumanlar.items():

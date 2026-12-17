@@ -1,0 +1,11 @@
+BM25 varsayılan  vs  TF-IDF
+  MAP: 0.3041  vs  0.2749
+  BM25 varsayılan daha iyi olan sorgu sayısı: 141, daha kötü: 77, eşit: 7
+  Eşleştirilmiş t-testi : t = 3.582, p = 4.17e-04  -> ANLAMLI (α = 0.05)
+  Wilcoxon testi        : W = 8047.0, p = 3.04e-05  -> ANLAMLI (α = 0.05)
+
+BM25 en iyi (k1=3.0, b=0.9)  vs  BM25 varsayılan
+  MAP: 0.3128  vs  0.3041
+  BM25 en iyi (k1=3.0, b=0.9) daha iyi olan sorgu sayısı: 123, daha kötü: 90, eşit: 12
+  Eşleştirilmiş t-testi : t = 1.706, p = 8.94e-02  -> anlamlı değil (α = 0.05)
+  Wilcoxon testi        : W = 9349.0, p = 2.31e-02  -> ANLAMLI (α = 0.05)

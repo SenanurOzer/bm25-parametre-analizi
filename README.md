@@ -59,6 +59,18 @@ göre yeniden numaralandırılmaktadır (bkz. `src/veri_yukleme.py`).
 | 4. BM25 | `src/bm25.py` | Okapi BM25 skorlama | Senanur Özer | ✅ |
 | 5. TF-IDF | `src/tfidf.py` | ltc.ntc TF-IDF + Kosinüs benzerliği | Senanur Özer | ✅ |
 | 6. Değerlendirme | `src/degerlendirme.py` | Precision@k, MAP ve NDCG@10 | Senanur Özer | ✅ |
-| 7. Deneyler | `src/deneyler.py` | Grid search, ısı haritası, uç durumlar, keyword stuffing | Senanur Özer | ⏳ |
+| 7. Deneyler | `src/deneyler.py` | Grid search, ısı haritası, uç durumlar, tf doygunluğu, keyword stuffing, anlamlılık testleri | Senanur Özer | ✅ |
 
-Deney çıktıları (grafikler, tablolar) `sonuclar/` klasörüne kaydedilir.
+## Çıktılar
+
+`python main.py` bütün adımları sırayla çalıştırır (yaklaşık 1 dakika sürer) ve
+sonuçları `sonuclar/` klasörüne kaydeder:
+
+| Dosya | İçerik |
+|---|---|
+| `grid_search.csv` | 176 (k1, b) kombinasyonu için MAP ve NDCG@10 |
+| `isi_haritasi_map.png`, `isi_haritasi_ndcg10.png` | k1 × b ısı haritaları (en iyi hücre kırmızı çerçeveli) |
+| `uc_durumlar.csv` | k1 = 0, b = 0, b = 1 gibi uç ayarların karşılaştırması |
+| `tf_doyma.png` | Terim frekansı arttıkça BM25 ve TF-IDF ağırlığının değişimi |
+| `keyword_stuffing.csv`, `keyword_stuffing.png` | Hileli dokümanın BM25 ve TF-IDF'teki sırası |
+| `istatistik_testleri.txt` | Eşleştirilmiş t-testi ve Wilcoxon testi sonuçları |
