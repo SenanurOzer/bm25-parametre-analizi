@@ -7,6 +7,7 @@ BM25 Parametre Duyarlılık Analizi - Ana Program
 from src.veri_yukleme import dokumanlari_yukle, sorgulari_yukle, ilgilileri_yukle
 from src.on_isleme import on_isle
 from src.indeks import TersIndeks
+from src.bm25 import BM25
 
 
 def main():
@@ -51,6 +52,16 @@ def main():
     ilk_bes = list(liste.items())[:5]
     print(f"  '{ornek_terim}' terimi {indeks.df(ornek_terim)} dokümanda geçiyor.")
     print(f"  İlk 5 kayıt (doküman, tekrar sayısı): {ilk_bes}")
+
+    # --- Modül 4: BM25 ---
+    print()
+    model = BM25(indeks, k1=1.2, b=0.75)
+    print(f"BM25 ile arama (k1={model.k1}, b={model.b})")
+    print("Sorgu (1):", sorgular[1])
+    print("İlk 10 sonuç (✓ = alakalılık etiketlerine göre gerçekten ilgili):")
+    for sira, (dokuman_no, skor) in enumerate(model.ara(sorgular[1], ilk_k=10), start=1):
+        isaret = "✓" if dokuman_no in ilgililer[1] else "✗"
+        print(f"  {sira:2}. doküman {dokuman_no:4}  skor = {skor:6.2f}  {isaret}")
 
 
 if __name__ == "__main__":
