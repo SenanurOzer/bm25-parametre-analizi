@@ -38,6 +38,20 @@ def dokumanlari_yukle(dosya_yolu=VERI_KLASORU / "cran.all.1400.xml"):
     return dokumanlar
 
 
+def basliklari_yukle(dosya_yolu=VERI_KLASORU / "cran.all.1400.xml"):
+    """Doküman başlıklarını okur: {doküman_no: başlık}. Arayüzde sonuçları göstermek için kullanılır."""
+    icerik = Path(dosya_yolu).read_text(encoding="utf-8")
+
+    basliklar = {}
+    for parca in re.findall(r"<doc>(.*?)</doc>", icerik, flags=re.DOTALL):
+        numara = int(re.search(r"<docno>\s*(\d+)\s*</docno>", parca).group(1))
+        baslik_eslesmesi = re.search(r"<title>(.*?)</title>", parca, flags=re.DOTALL)
+        baslik = " ".join(baslik_eslesmesi.group(1).split()) if baslik_eslesmesi else ""
+        basliklar[numara] = baslik or "(başlıksız)"
+
+    return basliklar
+
+
 def sorgulari_yukle(dosya_yolu=VERI_KLASORU / "cran.qry.xml"):
     """
     Sorguları okur ve bir sözlük döndürür: {sorgu_numarasi: sorgu_metni}

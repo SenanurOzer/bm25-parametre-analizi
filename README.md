@@ -28,9 +28,16 @@ source .venv/bin/activate        # Windows: .venv\Scripts\activate
 # 3. Bağımlılıkları kurun
 pip install -r requirements.txt
 
-# 4. Programı çalıştırın
+# 4. Programı çalıştırın (bütün deneyler, yaklaşık 1 dakika)
 python main.py
+
+# 5. (İsteğe bağlı) Arama arayüzünü açın
+streamlit run arayuz.py
 ```
+
+Arayüz tarayıcıda otomatik açılır (açılmazsa: http://localhost:8501). Streamlit ilk
+çalıştırmada terminalde e-posta adresi sorarsa boş bırakıp Enter'a basmanız yeterlidir.
+"Deney sonuçları" sekmesindeki grafikler için önce `python main.py` çalıştırılmış olmalıdır.
 
 Veri seti depo içinde (`data/` klasörü) yer aldığı için ayrı bir indirme adımı gerekmez.
 Projede ortam değişkeni veya API anahtarı kullanılmamaktadır.
@@ -60,6 +67,7 @@ göre yeniden numaralandırılmaktadır (bkz. `src/veri_yukleme.py`).
 | 5. TF-IDF | `src/tfidf.py` | ltc.ntc TF-IDF + Kosinüs benzerliği | Senanur Özer | ✅ |
 | 6. Değerlendirme | `src/degerlendirme.py` | Precision@k, MAP ve NDCG@10 | Senanur Özer | ✅ |
 | 7. Deneyler | `src/deneyler.py` | Grid search, ısı haritası, uç durumlar, tf doygunluğu, keyword stuffing, anlamlılık testleri | Senanur Özer | ✅ |
+| 8. Arayüz | `arayuz.py` | Streamlit arama arayüzü: model seçimi, k1/b ayarı, sonuç vurgulama, metrikler, deney grafikleri | Senanur Özer | ✅ |
 
 ## Çıktılar
 
