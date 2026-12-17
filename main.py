@@ -6,6 +6,7 @@ BM25 Parametre Duyarlılık Analizi - Ana Program
 
 from src.veri_yukleme import dokumanlari_yukle, sorgulari_yukle, ilgilileri_yukle
 from src.on_isleme import on_isle
+from src.indeks import TersIndeks
 
 
 def main():
@@ -34,6 +35,22 @@ def main():
     print()
     print(f"Farklı terim sayısı (ön işlemesiz) : {len(ham_sozluk)}")
     print(f"Farklı terim sayısı (ön işlemeli)  : {len(islenmis_sozluk)}")
+
+    # --- Modül 3: Ters indeks ---
+    print()
+    print("Ters indeks oluşturuluyor...")
+    indeks = TersIndeks().olustur(dokumanlar)
+    print(f"  İndeksteki terim sayısı      : {len(indeks.gonderim_listeleri)}")
+    print(f"  Ortalama doküman uzunluğu    : {indeks.ortalama_uzunluk:.1f} terim")
+
+    bos_dokumanlar = [no for no, uzunluk in indeks.dokuman_uzunluklari.items() if uzunluk == 0]
+    print(f"  Metni boş olan dokümanlar    : {bos_dokumanlar}")
+
+    ornek_terim = "wing"
+    liste = indeks.gonderim_listesi(ornek_terim)
+    ilk_bes = list(liste.items())[:5]
+    print(f"  '{ornek_terim}' terimi {indeks.df(ornek_terim)} dokümanda geçiyor.")
+    print(f"  İlk 5 kayıt (doküman, tekrar sayısı): {ilk_bes}")
 
 
 if __name__ == "__main__":
