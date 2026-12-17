@@ -18,7 +18,7 @@ Karşılaştırma için TF-IDF / Kosinüs benzerliği modeli de uygulanmaktadır
 
 ```bash
 # 1. Depoyu indirin
-git clone https://github.com/<KULLANICI_ADI>/bm25-parametre-analizi.git
+git clone https://github.com/SenanurOzer/bm25-parametre-analizi.git
 cd bm25-parametre-analizi
 
 # 2. Sanal ortam oluşturun ve etkinleştirin
