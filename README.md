@@ -9,6 +9,10 @@ Bu projede Okapi BM25 skorlama algoritması sıfırdan Python ile kodlanmakta ve
 üzerinde MAP ve NDCG@10 metrikleriyle deneysel olarak incelenmektedir.
 Karşılaştırma için TF-IDF / Kosinüs benzerliği modeli de uygulanmaktadır.
 
+## Rapor
+
+Teknik proje raporu: [`rapor/Teknik_Proje_Raporu.pdf`](rapor/Teknik_Proje_Raporu.pdf)
+
 ## Gereksinimler
 
 - Python 3.9 veya üzeri
