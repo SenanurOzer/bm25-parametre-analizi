@@ -66,7 +66,7 @@ göre yeniden numaralandırılmaktadır (bkz. `src/veri_yukleme.py`).
 | 4. BM25 | `src/bm25.py` | Okapi BM25 skorlama | Senanur Özer | ✅ |
 | 5. TF-IDF | `src/tfidf.py` | ltc.ntc TF-IDF + Kosinüs benzerliği | Senanur Özer | ✅ |
 | 6. Değerlendirme | `src/degerlendirme.py` | Precision@k, MAP ve NDCG@10 | Senanur Özer | ✅ |
-| 7. Deneyler | `src/deneyler.py` | Grid search, ısı haritası, uç durumlar, tf doygunluğu, keyword stuffing, anlamlılık testleri | Senanur Özer | ✅ |
+| 7. Deneyler | `src/deneyler.py` | Grid search, ısı haritası, uç durumlar, tf doygunluğu, keyword stuffing, anlamlılık testleri, sıralama farkı, gecikme | Senanur Özer | ✅ |
 | 8. Arayüz | `arayuz.py` | Streamlit arama arayüzü: model seçimi, k1/b ayarı, sonuç vurgulama, metrikler, deney grafikleri | Senanur Özer | ✅ |
 
 ## Çıktılar
@@ -82,3 +82,5 @@ sonuçları `sonuclar/` klasörüne kaydeder:
 | `tf_doyma.png` | Terim frekansı arttıkça BM25 ve TF-IDF ağırlığının değişimi |
 | `keyword_stuffing.csv`, `keyword_stuffing.png` | Hileli dokümanın BM25 ve TF-IDF'teki sırası |
 | `istatistik_testleri.txt` | Eşleştirilmiş t-testi ve Wilcoxon testi sonuçları |
+| `siralama_farki.csv`, `siralama_farki.png` | BM25 ve TF-IDF sıralamalarının karşılaştırması (ilk 10 örtüşmesi, Kendall tau) |
+| `gecikme.csv` | Sorgu başına ortalama, medyan ve 95. yüzdelik yanıt süresi (ms) |

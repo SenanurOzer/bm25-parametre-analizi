@@ -70,6 +70,8 @@ class TersIndeks:
     @property
     def ortalama_uzunluk(self):
         """Ortalama doküman uzunluğu (BM25 formülündeki L_ave)."""
+        if self.dokuman_sayisi == 0:
+            raise ValueError("İndeks boş: önce olustur() ile doküman ekleyin.")
         return sum(self.dokuman_uzunluklari.values()) / self.dokuman_sayisi
 
     def gonderim_listesi(self, terim):

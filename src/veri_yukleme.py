@@ -15,13 +15,25 @@ from pathlib import Path
 VERI_KLASORU = Path(__file__).resolve().parent.parent / "data"
 
 
+def _dosyayi_oku(dosya_yolu):
+    """Dosyayı okur; yoksa ne yapılması gerektiğini söyleyen açık bir hata verir."""
+    dosya_yolu = Path(dosya_yolu)
+    if not dosya_yolu.is_file():
+        raise FileNotFoundError(
+            f"Veri dosyası bulunamadı: {dosya_yolu}\n"
+            "Cranfield dosyaları depodaki 'data/' klasöründe olmalıdır. "
+            "Depoyu 'git clone' ile eksiksiz indirdiğinizden emin olun (bkz. README.md)."
+        )
+    return dosya_yolu.read_text(encoding="utf-8")
+
+
 def dokumanlari_yukle(dosya_yolu=VERI_KLASORU / "cran.all.1400.xml"):
     """
     Dokümanları okur ve bir sözlük döndürür.
     Sözlüğün anahtarı doküman numarası, değeri doküman metnidir.
     Örnek: {1: "experimental investigation of ...", 2: "...", ...}
     """
-    icerik = Path(dosya_yolu).read_text(encoding="utf-8")
+    icerik = _dosyayi_oku(dosya_yolu)
 
     dokumanlar = {}
     # Her doküman <doc> ... </doc> etiketleri arasında duruyor.
@@ -40,7 +52,7 @@ def dokumanlari_yukle(dosya_yolu=VERI_KLASORU / "cran.all.1400.xml"):
 
 def basliklari_yukle(dosya_yolu=VERI_KLASORU / "cran.all.1400.xml"):
     """Doküman başlıklarını okur: {doküman_no: başlık}. Arayüzde sonuçları göstermek için kullanılır."""
-    icerik = Path(dosya_yolu).read_text(encoding="utf-8")
+    icerik = _dosyayi_oku(dosya_yolu)
 
     basliklar = {}
     for parca in re.findall(r"<doc>(.*?)</doc>", icerik, flags=re.DOTALL):
@@ -61,7 +73,7 @@ def sorgulari_yukle(dosya_yolu=VERI_KLASORU / "cran.qry.xml"):
     Bu bilinen bir Cranfield tuzağıdır. Bu yüzden sorgulara dosyadaki SIRALARINA göre
     1, 2, 3, ... diye yeni numara veriyoruz; böylece iki dosya birbiriyle eşleşir.
     """
-    icerik = Path(dosya_yolu).read_text(encoding="utf-8")
+    icerik = _dosyayi_oku(dosya_yolu)
 
     sorgular = {}
     parcalar = re.findall(r"<top>(.*?)</top>", icerik, flags=re.DOTALL)
@@ -81,18 +93,17 @@ def ilgilileri_yukle(dosya_yolu=VERI_KLASORU / "cranqrel.trec.txt"):
     Alakalılık değeri 0'dan büyükse doküman o sorgu için ilgili kabul edilir.
     """
     ilgililer = {}
-    with open(dosya_yolu, encoding="utf-8") as dosya:
-        for satir in dosya:
-            alanlar = satir.split()
-            if len(alanlar) != 4:
-                continue  # boş ya da bozuk satırları atla
+    for satir in _dosyayi_oku(dosya_yolu).splitlines():
+        alanlar = satir.split()
+        if len(alanlar) != 4:
+            continue  # boş ya da bozuk satırları atla
+        try:
+            sorgu_no, dokuman_no, alakalilik = int(alanlar[0]), int(alanlar[2]), int(alanlar[3])
+        except ValueError:
+            continue  # sayı olmayan bir alan varsa satırı atla
 
-            sorgu_no = int(alanlar[0])
-            dokuman_no = int(alanlar[2])
-            alakalilik = int(alanlar[3])
-
-            if alakalilik > 0:
-                # setdefault: sorgu için henüz küme yoksa boş bir küme oluşturur
-                ilgililer.setdefault(sorgu_no, set()).add(dokuman_no)
+        if alakalilik > 0:
+            # setdefault: sorgu için henüz küme yoksa boş bir küme oluşturur
+            ilgililer.setdefault(sorgu_no, set()).add(dokuman_no)
 
     return ilgililer

@@ -8,6 +8,7 @@ karşılaştırır ve bütün deneyleri çalıştırır. Tablolar ve grafikler `
 klasörüne kaydedilir. Toplam süre birkaç dakikadır (en uzun adım grid search).
 """
 
+import sys
 import time
 
 from src.veri_yukleme import dokumanlari_yukle, sorgulari_yukle, ilgilileri_yukle
@@ -133,8 +134,31 @@ def main():
     (deneyler.SONUC_KLASORU / "istatistik_testleri.txt").write_text(rapor, encoding="utf-8")
     print("  Kaydedildi: sonuclar/istatistik_testleri.txt")
 
+    baslik("Deney 6: Sıralama farkı (BM25 vs. TF-IDF / VSM kosinüs)")
+    ozet = deneyler.siralama_farki(bm25, tfidf, sorgular, ilgililer)
+    print(f"  İlk 10 sonuçta ortalama ortak doküman : {ozet['ortalama_ortak@10']:.2f} / 10")
+    print(f"  İlk 10'u tamamen aynı olan sorgu      : {ozet['tamamen_ayni_ilk10']} / {len(sorgular)}")
+    print(f"  1. sonucu aynı olan sorgu oranı       : %{ozet['ilk_sonuc_ayni_orani'] * 100:.1f}")
+    print(f"  Kendall tau (ortalama / medyan)       : {ozet['ortalama_kendall_tau']:.3f} / {ozet['medyan_kendall_tau']:.3f}")
+    print("  Kaydedildi: sonuclar/siralama_farki.csv, siralama_farki.png")
+
+    baslik("Deney 7: Gecikme (sorgu başına, 225 sorgu x 3 tekrar)")
+    print(f"  {'Model':<30}{'ortalama':>10}{'medyan':>10}{'p95':>10}")
+    for ad, ortalama, medyan, p95 in deneyler.gecikme_olc(
+        [("BM25 (k1=1.2, b=0.75)", bm25), ("TF-IDF (ltc.ntc)", tfidf)], sorgular
+    ):
+        print(f"  {ad:<30}{ortalama:>8.3f}ms{medyan:>8.3f}ms{p95:>8.3f}ms")
+    print("  Kaydedildi: sonuclar/gecikme.csv")
+
     print(f"\nToplam süre: {time.time() - baslangic:.1f} saniye")
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except FileNotFoundError as hata:
+        print(f"\nHATA: {hata}", file=sys.stderr)
+        sys.exit(1)
+    except KeyboardInterrupt:
+        print("\nKullanıcı tarafından durduruldu.", file=sys.stderr)
+        sys.exit(130)

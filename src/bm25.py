@@ -35,6 +35,10 @@ class BM25:
     """Ters indeks üzerinde çalışan Okapi BM25 arama modeli."""
 
     def __init__(self, indeks, k1=1.2, b=0.75):
+        if k1 < 0:
+            raise ValueError(f"k1 negatif olamaz (verilen: {k1}).")
+        if not 0 <= b <= 1:
+            raise ValueError(f"b 0 ile 1 arasında olmalıdır (verilen: {b}).")
         self.indeks = indeks
         self.k1 = k1
         self.b = b
@@ -63,8 +67,10 @@ class BM25:
         en yüksek puandan en düşüğe sıralı [(doküman_no, skor), ...] listesi döndürür.
         ilk_k verilirse sadece ilk k sonucu döndürür.
         """
+        if not isinstance(sorgu, str):
+            raise TypeError(f"Sorgu metin (str) olmalıdır, {type(sorgu).__name__} verildi.")
         sorgu_terimleri = on_isle(sorgu)
-        skorlar = {}  # {doküman_no: toplam skor}
+        skorlar = {}  # {doküman_no: toplam skor}  (boş sorgu -> boş liste döner)
 
         # Her sorgu terimi için sadece o terimin geçtiği dokümanlara bakıyoruz
         # (ters indeksin bize sağladığı hız burada).

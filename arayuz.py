@@ -47,7 +47,11 @@ def sistemi_yukle():
     }
 
 
-sistem = sistemi_yukle()
+try:
+    sistem = sistemi_yukle()
+except FileNotFoundError as hata:
+    st.error(f"Veri yüklenemedi.\n\n{hata}")
+    st.stop()
 
 
 def vurgula(metin, sorgu_terimleri, uzunluk=350):

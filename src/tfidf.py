@@ -64,6 +64,8 @@ class TFIDF:
         Sorguyu ön işlemeden geçirir, dokümanları kosinüs benzerliğine göre puanlar ve
         büyükten küçüğe sıralı [(doküman_no, skor), ...] listesi döndürür.
         """
+        if not isinstance(sorgu, str):
+            raise TypeError(f"Sorgu metin (str) olmalıdır, {type(sorgu).__name__} verildi.")
         sorgu_tf = Counter(on_isle(sorgu))
 
         # Sorgu vektörü (ntc): ham tf × idf

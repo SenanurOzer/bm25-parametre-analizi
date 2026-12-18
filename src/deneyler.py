@@ -22,10 +22,19 @@ grafikler) `sonuclar/` klasörüne kaydedilir.
   Deney 5 – İstatistiksel anlamlılık
       BM25 ile TF-IDF'in sorgu bazlı AP değerleri arasındaki fark,
       eşleştirilmiş t-testi ve Wilcoxon işaretli sıralar testiyle sınanır.
+
+  Deney 6 – Sıralama farkı (BM25 vs. VSM kosinüs)
+      Her sorguda iki modelin ilk 10 sonucunun kaçının ortak olduğu ve iki modelin
+      bütün eşleşen dokümanları ne kadar benzer sıraladığı (Kendall tau) ölçülür.
+
+  Deney 7 – Gecikme (latency)
+      İki modelin sorgu başına ortalama ve medyan yanıt süresi milisaniye olarak ölçülür.
 """
 
 import csv
 import math
+import statistics
+import time
 from pathlib import Path
 
 import matplotlib
@@ -262,3 +271,108 @@ def anlamlilik_testi(sonuc_a, sonuc_b, ad_a, ad_b):
         f"-> {'ANLAMLI' if w_p < 0.05 else 'anlamlı değil'} (α = 0.05)\n"
     )
     return metin
+
+
+# ---------------------------------------------------------------------------
+# Deney 6: Sıralama farkı (BM25 vs. VSM kosinüs)
+# ---------------------------------------------------------------------------
+
+def siralama_farki(bm25, tfidf, sorgular, ilgililer, k=10):
+    """
+    İki modelin sıralamalarını sorgu sorgu karşılaştırır:
+      - ortak@k     : iki modelin ilk k sonucundan kaç tanesi aynı doküman
+      - ilk_sonuc   : 1. sıradaki doküman iki modelde de aynı mı
+      - Kendall tau : iki model, eşleşen bütün dokümanları ne kadar benzer sıralıyor
+                      (1 = aynı sıra, 0 = ilişkisiz, -1 = ters sıra)
+    İki model de yalnızca en az bir sorgu terimi içeren dokümanları puanladığı için
+    eşleşen doküman kümeleri aynıdır; bu yüzden tau bütün liste üzerinden hesaplanır.
+    """
+    satirlar = []
+    for sorgu_no, sorgu in sorgular.items():
+        bm25_sonuc = bm25.ara(sorgu)
+        tfidf_sonuc = tfidf.ara(sorgu)
+        bm25_ilk = [d for d, _ in bm25_sonuc[:k]]
+        tfidf_ilk = [d for d, _ in tfidf_sonuc[:k]]
+        ortak = len(set(bm25_ilk) & set(tfidf_ilk))
+
+        bm25_skor, tfidf_skor = dict(bm25_sonuc), dict(tfidf_sonuc)
+        ortak_dokumanlar = [d for d in bm25_skor if d in tfidf_skor]
+        if len(ortak_dokumanlar) >= 2:
+            tau, _ = stats.kendalltau([bm25_skor[d] for d in ortak_dokumanlar],
+                                      [tfidf_skor[d] for d in ortak_dokumanlar])
+        else:
+            tau = float("nan")  # tek sonuç varsa sıralama karşılaştırılamaz
+
+        ilgili = ilgililer.get(sorgu_no, set())
+        satirlar.append({
+            "sorgu": sorgu_no,
+            f"ortak@{k}": ortak,
+            "ilk_sonuc_ayni": int(bool(bm25_ilk) and bool(tfidf_ilk) and bm25_ilk[0] == tfidf_ilk[0]),
+            "kendall_tau": tau,
+            f"bm25_ilgili@{k}": sum(1 for d in bm25_ilk if d in ilgili),
+            f"tfidf_ilgili@{k}": sum(1 for d in tfidf_ilk if d in ilgili),
+        })
+
+    _csv_kaydet(
+        "siralama_farki.csv", list(satirlar[0]),
+        [[f"{v:.4f}" if isinstance(v, float) else v for v in r.values()] for r in satirlar],
+    )
+
+    ortak_listesi = [r[f"ortak@{k}"] for r in satirlar]
+    taular = [r["kendall_tau"] for r in satirlar if not math.isnan(r["kendall_tau"])]
+    ozet = {
+        f"ortalama_ortak@{k}": statistics.mean(ortak_listesi),
+        "ilk_sonuc_ayni_orani": statistics.mean(r["ilk_sonuc_ayni"] for r in satirlar),
+        "ortalama_kendall_tau": float(statistics.mean(taular)),
+        "medyan_kendall_tau": float(statistics.median(taular)),
+        f"tamamen_ayni_ilk{k}": sum(1 for o in ortak_listesi if o == k),
+    }
+
+    # Grafik: ilk 10'da kaç ortak doküman var, kaç sorguda?
+    fig, ax = plt.subplots(figsize=(8, 4.5))
+    sayilar = [ortak_listesi.count(i) for i in range(k + 1)]
+    ax.bar(range(k + 1), sayilar, color="#4c72b0")
+    for i, sayi in enumerate(sayilar):
+        if sayi:
+            ax.text(i, sayi + 0.5, str(sayi), ha="center", fontsize=9)
+    ax.set_xticks(range(k + 1))
+    ax.set_xlabel(f"BM25 ve TF-IDF'in ilk {k} sonucundaki ortak doküman sayısı")
+    ax.set_ylabel("Sorgu sayısı")
+    ax.set_title(f"Sıralama farkı: ortalama {ozet[f'ortalama_ortak@{k}']:.1f}/{k} ortak doküman, "
+                 f"Kendall tau = {ozet['ortalama_kendall_tau']:.2f}")
+    ax.grid(alpha=0.3, axis="y")
+    fig.tight_layout()
+    fig.savefig(SONUC_KLASORU / "siralama_farki.png", dpi=150)
+    plt.close(fig)
+
+    return ozet
+
+
+# ---------------------------------------------------------------------------
+# Deney 7: Gecikme (latency)
+# ---------------------------------------------------------------------------
+
+def gecikme_olc(modeller, sorgular, tekrar=3):
+    """
+    Her model için bütün sorguları `tekrar` kez çalıştırır ve sorgu başına süreyi
+    milisaniye olarak ölçer. Ölçüme ön işleme, puanlama ve sıralama dahildir.
+    """
+    satirlar = []
+    for ad, model in modeller:
+        sureler = []
+        for _ in range(tekrar):
+            for sorgu in sorgular.values():
+                baslangic = time.perf_counter()
+                model.ara(sorgu)
+                sureler.append((time.perf_counter() - baslangic) * 1000)
+        sureler.sort()
+        satirlar.append((
+            ad,
+            statistics.mean(sureler),
+            statistics.median(sureler),
+            sureler[int(len(sureler) * 0.95) - 1],  # 95. yüzdelik
+        ))
+
+    _csv_kaydet("gecikme.csv", ["Model", "ortalama_ms", "medyan_ms", "p95_ms"],
+                [(a, f"{o:.3f}", f"{m:.3f}", f"{p:.3f}") for a, o, m, p in satirlar])
+    return satirlar
